@@ -1,0 +1,49 @@
+`local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local spinning = false
+local SPIN_SPEED = 25 -- radians/sec-ish feel; tweak
+
+local function setSpin(state)
+    spinning = state
+
+    local char = LocalPlayer.Character
+    if not char then return end
+
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    if state then
+        local attachment = root:FindFirstChild("SpinAttachment") or Instance.new("Attachment")
+        attachment.Name = "SpinAttachment"
+        attachment.Parent = root
+
+        local av = root:FindFirstChild("SpinAngularVelocity") or Instance.new("AngularVelocity")
+        av.Name = "SpinAngularVelocity"
+        av.Attachment0 = attachment
+        av.MaxTorque = math.huge
+        av.AngularVelocity = Vector3.new(0, SPIN_SPEED, 0)
+        av.RelativeTo = Enum.ActuatorRelativeTo.World
+        av.Parent = root
+    else
+        local av = root:FindFirstChild("SpinAngularVelocity")
+        if av then av:Destroy() end
+        local attachment = root:FindFirstChild("SpinAttachment")
+        if attachment then attachment:Destroy() end
+    end
+end
+
+-- re-apply on respawn if still enabled
+LocalPlayer.CharacterAdded:Connect(function()
+    if spinning then task.wait(0.2) setSpin(true) end
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.G then
+        setSpin(not spinning)
+    end
+end)`
+
+@here spin bot
